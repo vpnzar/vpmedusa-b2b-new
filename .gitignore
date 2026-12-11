@@ -1,15 +1,40 @@
-# Ігноруємо бази даних Meilisearch
+# Бази даних Meilisearch
 meili_data/
 
-# Ігноруємо модулі Node.js (це дуже важливо!)
+# Node
 node_modules/
 
-# Ігноруємо кеш та білди
+# Кеш та білди
 .cache/
 build/
 dist/
+.next/
+out/
 
-# Ігноруємо секретні ключі
+# Секретні ключі (всі варіанти, на будь-якому рівні вкладеності)
 .env
+.env.*
+!.env.example
+*.pem
+
+# Логи
+*.log
+migration.log
+
+# Дані
 data/images/*
 !data/images/.gitkeep
+
+# Strapi
+strapi-cms/.tmp/
+strapi-cms/.strapi/
+strapi-cms/public/uploads/*
+!strapi-cms/public/uploads/.gitkeep
+
+# Windows / редактори
+Thumbs.db
+desktop.ini
+data/backup/*.tar.gz
+*.tar.gz
+
+backend/static/

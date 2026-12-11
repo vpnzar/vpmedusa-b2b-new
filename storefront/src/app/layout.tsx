@@ -1,6 +1,6 @@
 import { getBaseURL } from "@lib/util/env"
 import { Metadata } from "next"
-import "@/styles/globals.css"
+import "../styles/globals.css"
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
@@ -8,12 +8,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning ігнорує розбіжності в атрибутах, 
-    // які додають розширення браузера типу Dark Reader
-    <html lang="en" data-mode="light" suppressHydrationWarning>
+    <html lang="en" data-mode="light">
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-        {/* Підключаємо FontAwesome для іконок */}
+        {/* Підключаємо FontAwesome для іконок (стрілочки, кошик і т.д.) */}
         <link
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
@@ -22,9 +19,7 @@ export default function RootLayout(props: { children: React.ReactNode }) {
           referrerPolicy="no-referrer"
         />
       </head>
-      {/* suppressHydrationWarning також корисно продублювати на body, 
-          якщо розширення вкидають туди свої класи або стилі */}
-      <body suppressHydrationWarning>
+      <body>
         <main className="relative">{props.children}</main>
       </body>
     </html>

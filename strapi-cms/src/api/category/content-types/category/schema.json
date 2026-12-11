@@ -20,11 +20,16 @@
       "type": "uid",
       "targetField": "name"
     },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": ["images"]
+    },
     "products": {
       "type": "relation",
       "relation": "manyToMany",
       "target": "api::product.product",
-      "inversedBy": "categories"
+      "mappedBy": "categories"
     },
     "parent": {
       "type": "relation",

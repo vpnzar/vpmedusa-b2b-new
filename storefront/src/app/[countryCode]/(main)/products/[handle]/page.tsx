@@ -4,35 +4,11 @@ import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
+import { getStrapiProductBySku, getStrapiCategories, getCategorySlugForSku } from "@lib/data/strapi"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
   searchParams: Promise<{ v_id?: string }>
-}
-
-// Функція для отримання контенту зі Strapi
-async function getStrapiData(sku: string) {
-  if (!sku) return null
-  try {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 3000)
-
-    const res = await fetch(
-      `http://localhost:1337/api/product-contents?filters[SKU][$eq]=${sku}&populate=*`,
-      {
-        // Змінено на no-store, щоб бачити зміни в Strapi миттєво без очистки кешу
-        cache: 'no-store',
-        signal: controller.signal
-      }
-    )
-    clearTimeout(timeoutId)
-
-    const json = await res.json()
-    return json.data?.[0] || null
-  } catch (e) {
-    console.log(`[Strapi] Skip/Error for SKU ${sku}`)
-    return null
-  }
 }
 
 export async function generateStaticParams() {
@@ -59,18 +35,9 @@ export async function generateStaticParams() {
         }))
       )
       .filter((param) => param.handle)
-  } catch (error) {
+  } catch {
     return []
   }
-}
-
-function getImagesForVariant(product: HttpTypes.StoreProduct, selectedVariantId?: string) {
-  const productImages = product.images || []
-  if (!selectedVariantId || !product.variants) return productImages
-  const variant = product.variants.find((v) => v.id === selectedVariantId)
-  if (!variant?.images?.length) return productImages
-  const imageIdsMap = new Map(variant.images.map((i) => [i.id, true]))
-  return productImages.filter((i) => imageIdsMap.has(i.id))
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -80,14 +47,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     queryParams: { handle: params.handle },
   }).then(({ response }) => response.products[0])
   if (!product) return { title: "Product Not Found" }
-  return { title: `${product.title} | Store` }
+
+  const sku = product.variants?.[0]?.sku
+  const strapiContent = sku ? await getStrapiProductBySku(sku) : null
+
+  return {
+    title: `${strapiContent?.name || product.title} | Electrica Shop`,
+    description: strapiContent?.short_description || strapiContent?.description || product.description || undefined,
+  }
 }
 
 export default async function ProductPage(props: Props) {
   const params = await props.params
   const searchParams = await props.searchParams
   const region = await getRegion(params.countryCode)
-
   if (!region) notFound()
 
   const { response } = await listProducts({
@@ -95,40 +68,51 @@ export default async function ProductPage(props: Props) {
     queryParams: { handle: params.handle },
   })
 
-  const pricedProduct = response.products[0]
-  if (!pricedProduct) notFound()
+  const product = response.products[0]
+  if (!product) notFound()
 
-  // Логіка Strapi
-  let strapiImages: any[] = []
-  const sku = pricedProduct.variants?.[0]?.sku
+  // Отримуємо контент зі Strapi за SKU першого варіанта
+  const sku = product.variants?.[0]?.sku
+  const strapiContent = sku ? await getStrapiProductBySku(sku) : null
 
-  if (sku) {
-    const strapiContent = await getStrapiData(sku)
+  // Категорії — для хлібних крихт (реальний клікабельний шлях) і лівого сайдбару.
+  // leafSlug шукаємо ЗВОРОТНІМ пошуком через категорії (categories -> products),
+  // бо populate=categories з боку товару в Strapi 5 мовчки не повертає дані
+  // (та сама manyToMany-асиметрія, що й з фільтрами).
+  const allCategories = await getStrapiCategories()
+  const leafSlug = sku ? await getCategorySlugForSku(sku) : null
 
-    if (strapiContent) {
-      const assets = strapiContent.attributes?.Images?.data || strapiContent.Images?.data || strapiContent.Images
+  // Якщо Strapi має фото — використовуємо його, інакше фото з Medusa
+  const images: HttpTypes.StoreProductImage[] = strapiContent?.imageUrl
+    ? [{ id: "strapi-main", url: strapiContent.imageUrl } as any]
+    : product.images || []
 
-      if (assets && Array.isArray(assets)) {
-        strapiImages = assets.map((img: any) => ({
-          id: String(img.id),
-          url: img.attributes?.url
-            ? `http://localhost:1337${img.attributes.url}`
-            : `http://localhost:1337${img.url}`,
-        }))
-      }
-    }
+  // Передаємо strapiContent в продукт через metadata для доступу в компонентах
+  const enrichedProduct = {
+    ...product,
+    // Якщо є опис зі Strapi — підміняємо (Medusa може мати пустий)
+    description: strapiContent?.description || product.description,
+    title: strapiContent?.name || product.title,
+    metadata: {
+      ...product.metadata,
+      strapi_image_url: strapiContent?.imageUrl || null,
+      strapi_short_description: strapiContent?.short_description || null,
+      strapi_brand: strapiContent?.brand || null,
+      strapi_series: strapiContent?.series || null,
+      strapi_color: strapiContent?.color || null,
+      strapi_ip_protection: strapiContent?.ip_protection || null,
+      strapi_categories: strapiContent?.categories?.map(c => c.name).join(", ") || null,
+    },
   }
-
-  const finalImages = strapiImages.length > 0
-    ? strapiImages
-    : getImagesForVariant(pricedProduct, searchParams.v_id)
 
   return (
     <ProductTemplate
-      product={pricedProduct}
+      product={enrichedProduct}
       region={region}
       countryCode={params.countryCode}
-      images={finalImages as any}
+      images={images}
+      allCategories={allCategories}
+      leafSlug={leafSlug}
     />
   )
 }

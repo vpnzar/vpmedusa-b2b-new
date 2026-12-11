@@ -11,33 +11,61 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "title": {
-      "type": "string",
-      "required": true
-    },
-    "article": {
+    "sku": {
       "type": "string",
       "required": true,
       "unique": true
     },
+    "name": {
+      "type": "string",
+      "required": true
+    },
     "price": {
       "type": "decimal"
     },
-    "metadata": {
-      "type": "json"
+    "stock": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
     },
     "main_image": {
       "type": "media",
       "multiple": false,
-      "allowedTypes": [
-        "images"
-      ]
+      "allowedTypes": ["images"]
     },
     "categories": {
       "type": "relation",
       "relation": "manyToMany",
       "target": "api::category.category",
-      "mappedBy": "products"
+      "inversedBy": "products"
+    },
+    "short_description": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    },
+    "price_rrc": {
+      "type": "decimal"
+    },
+    "series": {
+      "type": "string"
+    },
+    "brand": {
+      "type": "string"
+    },
+    "color": {
+      "type": "string"
+    },
+    "ip_protection": {
+      "type": "string"
+    },
+    "product_type": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "json"
     }
   }
 }

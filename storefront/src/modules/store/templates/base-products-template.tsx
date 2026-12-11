@@ -3,7 +3,6 @@ import React, { Suspense } from "react"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import RefinementList from "@modules/store/components/refinement-list"
 import PaginatedProducts from "./paginated-products"
-import SmartBreadcrumbs from "@modules/common/components/breadcrumbs"
 import ProductToolbar from "@modules/store/components/product-toolbar"
 
 export default function BaseProductsTemplate({
@@ -42,11 +41,10 @@ export default function BaseProductsTemplate({
                 <main className="w-full small:w-[80%]">
                     <div className="flex flex-col w-full">
 
-                        {/* Додаємо вертикальні крихти навіть для каталогу */}
-                        <SmartBreadcrumbs
-                            category={category || { name: "Магазин", handle: "catalog" }}
-                            allCategories={allCategories || []}
-                        />
+                        {/* Крихти тепер малюються один раз вище цього шаблону
+                            (див. app/[countryCode]/(main)/catalog/page.tsx),
+                            щоб /catalog і /catalog/[slug] показували ОДНАКОВУ
+                            навігацію замість двох різних компонентів. */}
 
                         <h1 className="text-[24px] font-bold uppercase text-[#222529] mb-4">
                             {category ? category.name : "Каталог товарів"}

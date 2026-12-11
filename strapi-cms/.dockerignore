@@ -1,6 +1,7 @@
 node_modules
-.tmp
-.cache
-build
+*/node_modules
 dist
-.env
+.tmp
+build
+.cache
+.git

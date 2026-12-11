@@ -1,98 +1,91 @@
-version: '3.8'
 
 services:
-  # --- БАЗА ДАНИХ MEDUSA ---
+  # 🟢 1. MEDUSA DB
   medusa_db:
     image: postgres:16
     container_name: medusa_db
-    restart: unless-stopped
-    ports:
-      - "5432:5432"
+    restart: always
     environment:
-      - POSTGRES_USER=medusa
-      - POSTGRES_PASSWORD=medusa
-      - POSTGRES_DB=medusa_db
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: medusa
+      POSTGRES_DB: medusa_db
     volumes:
       - medusa_db_data:/var/lib/postgresql/data
 
-  # --- БАЗА ДАНИХ STRAPI ---
+  # 🟢 2. STRAPI DB
   strapi_db:
     image: postgres:16
     container_name: strapi_db
-    restart: unless-stopped
-    ports:
-      - "5433:5432" # Зовнішній 5433, щоб не було конфлікту з 5432
+    restart: always
     environment:
-      - POSTGRES_USER=strapi
-      - POSTGRES_PASSWORD=strapi
-      - POSTGRES_DB=strapi_db
+      POSTGRES_USER: strapi
+      POSTGRES_PASSWORD: strapi
+      POSTGRES_DB: strapi_db
     volumes:
       - strapi_db_data:/var/lib/postgresql/data
 
-  # --- REDIS (Критично для Medusa v2) ---
+  # 🔥 3. REDIS
   redis:
     image: redis:7
     container_name: redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
+    restart: always
 
-  # --- MEILISEARCH ---
+  # 🔍 4. MEILISEARCH
   meilisearch:
     image: getmeili/meilisearch:latest
     container_name: meilisearch
-    restart: unless-stopped
+    restart: always
     ports:
       - "7700:7700"
+    env_file:
+      - .env
     volumes:
       - meili_data:/meili_data
 
-  # --- MEDUSA BACKEND ---
+  # 🚀 5. MEDUSA
   medusa:
     container_name: medusa_backend
     build:
       context: ./backend
+      dockerfile: Dockerfile
     depends_on:
       - medusa_db
       - redis
     ports:
-      - "9001:9000"
+      - "9000:9000"
     environment:
-      - DATABASE_URL=postgres://medusa:medusa@medusa_db:5432/medusa_db?sslmode=disable
-      - REDIS_URL=redis://redis:6379
-      - ADMIN_CORS=http://localhost:9000,http://0.0.0.0:9000
-      - AUTH_CORS=http://localhost:9000,http://0.0.0.0:9000
-      - JWT_SECRET=supersecret_change_me_later
-      - COOKIE_SECRET=supersecret_change_me_later
-    restart: unless-stopped
+      DATABASE_URL: postgres://medusa:medusa@medusa_db:5432/medusa_db?sslmode=disable
+      REDIS_URL: redis://redis:6379
+    restart: always
 
-  # --- STRAPI CMS ---
+  # 🧩 6. STRAPI
   strapi:
     container_name: strapi
     build:
       context: ./strapi-cms
+      dockerfile: Dockerfile
     depends_on:
       - strapi_db
     ports:
       - "1337:1337"
-    environment:
-      - DATABASE_CLIENT=postgres
-      - DATABASE_HOST=strapi_db
-      - DATABASE_PORT=5432
-      - DATABASE_NAME=strapi_db
-      - DATABASE_USERNAME=strapi
-      - DATABASE_PASSWORD=strapi
-      # Секрети, без яких Strapi вилітає (вже перевірені)
-      - APP_KEYS=testKey1,testKey2,testKey3,testKey4
-      - API_TOKEN_SALT=testSalt123
-      - ADMIN_JWT_SECRET=test123456
-      - TRANSFER_TOKEN_SALT=testSalt456
-      - JWT_SECRET=test123456
     volumes:
-      # ПРАВИЛЬНИЙ ЗАПИС: прокидаємо папку з хоста в контейнер
-      - /home/vpnaz/projects/medusaStore/data:/srv/app/data
-    restart: unless-stopped
+      - ./strapi-cms:/srv/app
+      - ./data/images:/srv/Medusa_Content/images
+      - ./data/json:/srv/Medusa_Content/json
+      - /srv/app/node_modules
+    env_file:
+      - ./strapi-cms/.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=4096
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: strapi_db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: strapi_db
+      DATABASE_USERNAME: strapi
+      DATABASE_PASSWORD: strapi
+    restart: always
 
+# 📦 VOLUMES
 volumes:
   medusa_db_data:
   strapi_db_data:

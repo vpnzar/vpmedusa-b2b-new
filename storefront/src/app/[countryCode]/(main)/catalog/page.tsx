@@ -1,6 +1,8 @@
 import { Metadata } from "next"
 // Імпортуємо наш новий шаблон прямо
 import BaseProductsTemplate from "@modules/store/templates/base-products-template"
+import CatalogBreadcrumb from "@modules/categories/components/catalog-breadcrumb"
+import { getStrapiCategories } from "@lib/data/strapi"
 
 export const metadata: Metadata = {
   title: "Каталог | Магазин",
@@ -19,14 +21,22 @@ export default async function CatalogPage(props: Props) {
   const { countryCode } = await props.params
   const searchParams = await props.searchParams // Витягуємо всі параметри
 
+  // Кореневі категорії Strapi — для дропдауна "Каталог" у хлібних крихтах
+  const allCategories = await getStrapiCategories()
+
   return (
-    <BaseProductsTemplate
-      sortBy={searchParams.sortBy}
-      page={searchParams.page}
-      countryCode={countryCode}
-      // Передаємо інші параметри, якщо вони потрібні шаблону
-      viewMode={(searchParams as any).view || "grid"}
-      limit={(searchParams as any).limit || "12"}
-    />
+    <>
+      <div className="porto-container pt-8">
+        <CatalogBreadcrumb allCategories={allCategories} />
+      </div>
+      <BaseProductsTemplate
+        sortBy={searchParams.sortBy}
+        page={searchParams.page}
+        countryCode={countryCode}
+        // Передаємо інші параметри, якщо вони потрібні шаблону
+        viewMode={(searchParams as any).view || "grid"}
+        limit={(searchParams as any).limit || "12"}
+      />
+    </>
   )
 }

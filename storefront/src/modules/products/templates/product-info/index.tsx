@@ -1,37 +1,68 @@
 import { HttpTypes } from "@medusajs/types"
 import { Heading, Text } from "@medusajs/ui"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
 }
 
 const ProductInfo = ({ product }: ProductInfoProps) => {
+  const meta = product.metadata || {}
+
+  const brand        = (meta.strapi_brand as string)        || null
+  const series       = (meta.strapi_series as string)       || null
+  const color        = (meta.strapi_color as string)        || null
+  const ipProtection = (meta.strapi_ip_protection as string) || null
+  const shortDesc     = (meta.strapi_short_description as string) || null
+
   return (
     <div id="product-info">
       <div className="flex flex-col gap-y-4 lg:max-w-[500px] mx-auto">
-        {product.collection && (
-          <LocalizedClientLink
-            href={`/collections/${product.collection.handle}`}
-            className="text-medium text-ui-fg-muted hover:text-ui-fg-subtle"
-          >
-            {product.collection.title}
-          </LocalizedClientLink>
-        )}
+
+        {/* Назва */}
         <Heading
           level="h2"
-          className="text-3xl leading-10 text-ui-fg-base"
+          className="text-2xl leading-tight text-ui-fg-base font-bold uppercase font-sans"
           data-testid="product-title"
         >
           {product.title}
         </Heading>
 
-        <Text
-          className="text-medium text-ui-fg-subtle whitespace-pre-line"
-          data-testid="product-description"
-        >
-          {product.description}
-        </Text>
+        {/* Бренд / серія / колір / ступінь захисту */}
+        {(brand || series || color || ipProtection) && (
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ui-fg-subtle">
+            {brand        && <span><span className="font-semibold">Бренд:</span> {brand}</span>}
+            {series       && <span><span className="font-semibold">Серія:</span> {series}</span>}
+            {color        && <span><span className="font-semibold">Колір:</span> {color}</span>}
+            {ipProtection && <span><span className="font-semibold">Ступінь захисту:</span> {ipProtection}</span>}
+          </div>
+        )}
+
+        {/* Короткий опис */}
+        {shortDesc && (
+          <Text
+            className="text-sm text-ui-fg-subtle"
+            data-testid="product-short-description"
+          >
+            {shortDesc}
+          </Text>
+        )}
+
+        {/* Повний опис */}
+        {product.description && (
+          <Text
+            className="text-medium text-ui-fg-subtle whitespace-pre-line"
+            data-testid="product-description"
+          >
+            {product.description}
+          </Text>
+        )}
+
+        {/* SKU */}
+        {product.variants?.[0]?.sku && (
+          <p className="text-xs text-ui-fg-muted font-mono">
+            Артикул: {product.variants[0].sku}
+          </p>
+        )}
       </div>
     </div>
   )

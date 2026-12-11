@@ -1,5 +1,6 @@
 import SortSelect from "@modules/categories/components/sort-select"
 import ViewModeControl from "@modules/categories/components/view-mode-control"
+import PageSizeSelect from "@modules/categories/components/page-size-select"
 
 export default function ProductToolbar({
     sortBy,
@@ -17,15 +18,7 @@ export default function ProductToolbar({
 
             <div className="flex items-center gap-x-6">
                 <SortSelect sortBy={sortBy} />
-                {/* Блок з вибором кількості (12, 24, 48) */}
-                <div className="hidden small:flex items-center gap-x-2">
-                    <span className="text-[10px] uppercase text-ui-fg-muted font-bold font-sans">Показати:</span>
-                    <select className="text-sm font-medium bg-transparent border-none outline-none cursor-pointer py-0">
-                        <option value="12">12</option>
-                        <option value="24">24</option>
-                        <option value="48">48</option>
-                    </select>
-                </div>
+                <PageSizeSelect limit={limit} />
             </div>
         </div>
     )

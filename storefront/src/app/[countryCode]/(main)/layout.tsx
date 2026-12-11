@@ -7,6 +7,8 @@ import CartMismatchBanner from "@modules/layout/components/cart-mismatch-banner"
 import Footer from "@modules/layout/templates/footer"
 import Nav from "@modules/layout/templates/nav"
 import FreeShippingPriceNudge from "@modules/shipping/components/free-shipping-price-nudge"
+import { OfferProvider } from "@lib/context/offer-context"
+import OfferBar from "@modules/store/components/offer-bar"
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
@@ -33,9 +35,8 @@ export default async function PageLayout(props: PageLayoutProps) {
   }
 
   return (
-    <>
+    <OfferProvider>
       <Nav />
-
 
       {customer && cart && (
         <CartMismatchBanner customer={customer} cart={cart} />
@@ -49,11 +50,13 @@ export default async function PageLayout(props: PageLayoutProps) {
         />
       )}
 
-      <main className="relative">
+      <main className="relative pb-14">
         {props.children}
       </main>
 
+      <OfferBar />
+
       <Footer />
-    </>
+    </OfferProvider>
   )
 }
