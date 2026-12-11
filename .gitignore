@@ -1,1 +1,36 @@
-postgres_data_medusa/
+# Бази даних Meilisearch
+meili_data/
+
+# Node
+node_modules/
+
+# Кеш та білди
+.cache/
+build/
+dist/
+.next/
+out/
+
+# Секретні ключі (всі варіанти, на будь-якому рівні вкладеності)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Логи
+*.log
+migration.log
+
+# Дані
+data/images/*
+!data/images/.gitkeep
+
+# Strapi
+strapi-cms/.tmp/
+strapi-cms/.strapi/
+strapi-cms/public/uploads/*
+!strapi-cms/public/uploads/.gitkeep
+
+# Windows / редактори
+Thumbs.db
+desktop.ini
