@@ -11,7 +11,7 @@
                 "icon": "container",
                 "autoExecuteCommands": true,
                 "commands": [
-                    "docker-compose up -d medusa_db redis meilisearch strapi"
+                    "docker-compose up -d medusa_db strapi_db redis meilisearch"
                 ]
             },
             {
@@ -31,7 +31,26 @@
                 "commands": [
                     "cd backend && npx medusa develop"
                 ]
-            }     
+            },
+            {
+                "name": "4. Strapi-CMS",
+                "color": "terminal.ansiBlue",
+                "icon": "server",
+                "autoExecuteCommands": true,
+                "commands": [
+                "cd strapi-cms && npm run develop"
+                ]
+            },
+            {
+                "name": "5. ROOT",
+                "color": "terminal.ansiRed",
+                "icon": "zap",
+                "autoExecuteCommands": true,
+                "commands": [
+                    "clear"
+                ]
+                
+            }           
         ]
     }
 }

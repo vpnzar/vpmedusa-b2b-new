@@ -2,7 +2,8 @@ import { Metadata } from "next"
 import Hero from "@modules/home/components/hero"
 import FeaturedProducts from "@modules/home/components/featured-products"
 import { getRegion } from "@lib/data/regions"
-import { listCollections } from "@lib/data/collections" // Використовуємо твою функцію
+import { listCollections } from "@lib/data/collections"
+import { getStrapiCategories } from "@lib/data/strapi"
 import { notFound } from "next/navigation"
 
 export const metadata: Metadata = {
@@ -16,18 +17,18 @@ export default async function HomePage(props: { params: Promise<{ countryCode: s
 
   if (!region) notFound()
 
-  // Отримуємо колекції за допомогою listCollections
-  const { collections } = await listCollections({
-    fields: "*products", // завантажуємо продукти для кожної колекції
-  })
+  const [{ collections }, categories] = await Promise.all([
+    listCollections({ fields: "*products" }),
+    getStrapiCategories(),
+  ])
 
   return (
     <>
-      {/* 1. Твій банер (має з'явитися зараз) */}
-      <Hero />
+      {/* Банер + бічне меню з категоріями */}
+      <Hero categories={categories} />
 
-      <div className="py-12">
-        {/* 2. Блок з колекціями товарів */}
+      {/* Рекомендовані товари */}
+      <div className="porto-container py-8">
         <FeaturedProducts region={region} collections={collections} />
       </div>
     </>

@@ -1,72 +1,92 @@
 
 services:
-  # 1. БАЗА (Твої оригінальні дані)
+  # 🟢 1. MEDUSA DB
   medusa_db:
     image: postgres:16
     container_name: medusa_db
-    ports:
-      - "5432:5432"
-    environment:
-      - POSTGRES_USER=medusa
-      - POSTGRES_PASSWORD=medusa
-      - POSTGRES_DB=medusa_db
     restart: always
+    environment:
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: medusa
+      POSTGRES_DB: medusa_db
     volumes:
-      - ./postgres_data_medusa:/var/lib/postgresql/data
+      - medusa_db_data:/var/lib/postgresql/data
 
-  # 2. MEDUSA (Використовує ТВИЙ Dockerfile в корені)
+  # 🟢 2. STRAPI DB
+  strapi_db:
+    image: postgres:16
+    container_name: strapi_db
+    restart: always
+    environment:
+      POSTGRES_USER: strapi
+      POSTGRES_PASSWORD: strapi
+      POSTGRES_DB: strapi_db
+    volumes:
+      - strapi_db_data:/var/lib/postgresql/data
+
+  # 🔥 3. REDIS
+  redis:
+    image: redis:7
+    container_name: redis
+    restart: always
+
+  # 🔍 4. MEILISEARCH
+  meilisearch:
+    image: getmeili/meilisearch:latest
+    container_name: meilisearch
+    restart: always
+    ports:
+      - "7700:7700"
+    env_file:
+      - .env
+    volumes:
+      - meili_data:/meili_data
+
+  # 🚀 5. MEDUSA
   medusa:
     container_name: medusa_backend
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     depends_on:
       - medusa_db
+      - redis
     ports:
       - "9000:9000"
     environment:
-      - DATABASE_URL=postgres://medusa:medusa@medusa_db:5432/medusa_db
-      - REDIS_URL=redis://redis:6379
+      DATABASE_URL: postgres://medusa:medusa@medusa_db:5432/medusa_db?sslmode=disable
+      REDIS_URL: redis://redis:6379
+    restart: always
 
-  # 3. STRAPI (Окремий сервіс)
+  # 🧩 6. STRAPI
   strapi:
     container_name: strapi
     build:
       context: ./strapi-cms
       dockerfile: Dockerfile
-    # --- ДОДАЙ ЦЕЙ БЛОК ---
-    volumes:
-      - ./strapi-cms:/srv/app
-      - /srv/app/node_modules
-      - /srv/app/.tmp
-      - /srv/app/dist
-    # ----------------------
     depends_on:
-      - medusa_db
+      - strapi_db
     ports:
       - "1337:1337"
-    environment:
-      - NODE_OPTIONS=--max-old-space-size=4096
-      - DATABASE_CLIENT=postgres
-      - DATABASE_HOST=medusa_db
-      - DATABASE_PORT=5432
-      - DATABASE_NAME=strapi_db
-      - DATABASE_USERNAME=medusa
-      - DATABASE_PASSWORD=medusa
-      - CLOUDINARY_NAME=dldvbmjnm
-      - CLOUDINARY_KEY=427993629986674
-      - CLOUDINARY_SECRET=CHVmr1ubrnYsznx6-ZQJDdT7gOY
+    volumes:
+      - ./strapi-cms:/srv/app
+      - ./data/images:/srv/Medusa_Content/images
+      - ./data/json:/srv/Medusa_Content/json
+      - /srv/app/node_modules
     env_file:
       - ./strapi-cms/.env
-
-  # 4. REDIS & SEARCH
-  redis:
-    image: redis:latest
-    container_name: redis
-  meilisearch:
-    image: getmeili/meilisearch:latest
-    container_name: meilisearch
-    ports:
-      - "7700:7700"
     environment:
-      - MEILI_MASTER_KEY=GN645xqX-5oda_F8fc9bYPSo_k60Z8nsPzyNWneQjss
+      NODE_OPTIONS: --max-old-space-size=4096
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: strapi_db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: strapi_db
+      DATABASE_USERNAME: strapi
+      DATABASE_PASSWORD: strapi
+    restart: always
+
+# 📦 VOLUMES
+volumes:
+  medusa_db_data:
+  strapi_db_data:
+  meili_data:

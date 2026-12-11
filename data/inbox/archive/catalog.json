@@ -1,0 +1,92 @@
+﻿{
+"items": [
+{
+"sku": "EPH0100123",
+"name": "ВИМИКАЧ ОДНОКЛ САМОЗАЖ КРЕМ ASFORA",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "regular",
+"price_rrc": 142.27,
+"price_ecom": 142.27,
+"inventory": 0
+},
+{
+"sku": "EPH0100161",
+"name": "ВИМИКАЧ ОДНОКЛ. САМОЗАЖ. ASFORA АЛЮМ.",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "",
+"price_rrc": 168.48,
+"price_ecom": 168.48,
+"inventory": 0
+},
+{
+"sku": "EPH0100162",
+"name": "ВИМИКАЧ ОДНОКЛ. САМОЗАЖ. ASFORA СТАЛЬ",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "",
+"price_rrc": 168.48,
+"price_ecom": 150,
+"inventory": 0
+},
+{
+"sku": "EPH0100169",
+"name": "ВИМИКАЧ ОДНОКЛ. САМОЗАЖ. ASFORA БРОНЗА",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "",
+"price_rrc": 168.48,
+"price_ecom": 168.48,
+"inventory": 3
+},
+{
+"sku": "EPH0100171",
+"name": "ВИМИКАЧ ОДНОКЛ. САМОЗАЖ. ASFORA АНТР.",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "regular",
+"price_rrc": 165.36,
+"price_ecom": 165.36,
+"inventory": 0
+},
+{
+"sku": "EPH0100221",
+"name": "ВИМИКАЧ САМОЗАЖ БІЛИЙ ASFORA",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "",
+"price_rrc": 323.86,
+"price_ecom": 323.86,
+"inventory": 0
+},
+{
+"sku": "EPH0100271",
+"name": "ОДНКЛ. ВИМИКАЧ АНТР. IP44 ASFORA",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "",
+"price_rrc": 579.7,
+"price_ecom": 579.7,
+"inventory": 0
+},
+{
+"sku": "EPH0100321",
+"name": "Вим. одноклав. гвинт. зажим білий Asfora",
+"category": "Asfora",
+"series": "Test",
+"brand": "Schneider Electric",
+"status": "",
+"price_rrc": 213.41,
+"price_ecom": 213.41,
+"inventory": 0
+}
+]
+}

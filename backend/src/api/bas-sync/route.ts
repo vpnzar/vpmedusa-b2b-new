@@ -1,18 +1,35 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules, ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+async function getStrapiData(sku: string) {
+  try {
+    const safeArticle = sku.trim()
+    // Strapi в Docker — звертаємось по імені сервісу
+    const url = `http://strapi:1337/api/products?filters[article][$contains]=${safeArticle}&publicationState=preview&populate=*`
+
+    const response = await fetch(url)
+    const json: any = await response.json()
+
+    if (json.data && json.data.length > 0) {
+      return json.data[0]
+    }
+    return null
+  } catch (err) {
+    console.error(`Strapi fetch error for SKU ${sku}:`, err)
+    return null
+  }
+}
+
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   const productModule = req.scope.resolve(Modules.PRODUCT)
   const pricingModule = req.scope.resolve(Modules.PRICING)
   const inventoryModule = req.scope.resolve(Modules.INVENTORY)
   const remoteLink = req.scope.resolve(ContainerRegistrationKeys.REMOTE_LINK)
-const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
-   
+  const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
 
+  const LOCATION_ID = "sloc_01KRK60RA68BMKM7SBSDW8EEH1"
+  const SALES_CHANNEL_ID = "sc_01KRHFDVZGY7GEST6J2RVXTN0X"
 
-  const LOCATION_ID = "sloc_01KN4THBKRNS690G51B42MAJXT"
-  const SALES_CHANNEL_ID = "sc_01KMG3G9698BJH7W5ESGHPEKCM" // Твій RRC_UA
-  
   const items = Array.isArray(req.body) ? req.body : [req.body]
 
   const report = {
@@ -44,9 +61,8 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
       const part = partRaw.trim()
       if (!part) continue
 
-      // Додали : string
-      const key: string = `${parent_id || "root"}>${part}` 
-      
+      const key: string = `${parent_id || "root"}>${part}`
+
       if (categoryCache.has(key)) {
         parent_id = categoryCache.get(key)!
         lastId = parent_id
@@ -58,12 +74,11 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
         parent_category_id: parent_id ? [parent_id] : [null as any]
       })
 
-      let category: any // Додали тип, щоб не було помилок на category.id
+      let category: any
       if (existing.length > 0) {
         category = existing[0]
       } else {
         try {
-          // Додали : any[] для created
           const created: any[] = await productModule.createProductCategories([{
             name: part,
             parent_category_id: parent_id,
@@ -71,11 +86,17 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
           }])
           category = created[0]
         } catch (catErr: any) {
-          const byHandle = await productModule.listProductCategories({
-            handle: [part.toLowerCase().replace(/[^a-z0-9]/g, '-')]
-          })
-          if (byHandle.length > 0) {
-            category = byHandle[0]
+          // Якщо handle вже існує — шукаємо по handle
+          if (catErr.message && catErr.message.includes('already exists')) {
+            const handle = `${part.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${parent_id ? parent_id.slice(-4) : 'root'}`
+            const byHandle = await productModule.listProductCategories({
+              handle: [handle]
+            })
+            if (byHandle.length > 0) {
+              category = byHandle[0]
+            } else {
+              throw catErr
+            }
           } else {
             throw catErr
           }
@@ -93,20 +114,20 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
 
   for (const item of items) {
     const safeSku = String(item.sku || "").trim()
-    
+
     if (!safeSku) {
       report.failed++
-      report.details.push({ sku: "EMPTY", error: "Missing SKU in request" })
+      report.details.push({ sku: "EMPTY", error: "Missing SKU" })
       continue
     }
 
     try {
+      const strapiProduct = await getStrapiData(safeSku)
+
       let variant = variantMap.get(safeSku)
       let productId: string
       const categoryId = await ensureCategoryTree(item.category)
 
-      // 1. СТВОРЕННЯ АБО ПОШУК ТОВАРУ + КАНАЛ ПРОДАЖУ
-      // 1. СТВОРЕННЯ АБО ПОШУК ТОВАРУ
       if (!variant) {
         const createdProducts = await productModule.createProducts([{
           title: item.name,
@@ -114,7 +135,6 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
           subtitle: item.brand,
           status: "published" as any,
           category_ids: categoryId ? [categoryId] : [],
-          // sales_channels видалено звідси, бо ProductModule їх не приймає
           options: [{ title: "Default", values: ["Default"] }],
           variants: [{
             title: "Default",
@@ -125,8 +145,7 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
         }])
 
         productId = createdProducts[0].id
-        
-        // Створюємо зв'язок з Sales Channel через Remote Link
+
         await remoteLink.create({
           [Modules.PRODUCT]: { product_id: productId },
           ["sales_channel"]: { sales_channel_id: SALES_CHANNEL_ID }
@@ -136,42 +155,56 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
         variant = newVariants[0]
       } else {
         productId = variant.product.id
-        
-        // Для існуючих товарів також примусово оновлюємо зв'язок (якщо його немає)
+
         await remoteLink.create({
           [Modules.PRODUCT]: { product_id: productId },
           ["sales_channel"]: { sales_channel_id: SALES_CHANNEL_ID }
         })
       }
-      // 2. ОНОВЛЕННЯ ДАНИХ
-      const existingProduct = await productModule.retrieveProduct(productId)
+
+      const existingProduct = await productModule.retrieveProduct(productId, { relations: ["images"] })
+
+      let imagesData: { url: string }[] = []
+
+      // Strapi v5 — дані без .attributes
+      if (strapiProduct?.main_image?.url) {
+        // Головне фото
+        imagesData.push({ url: strapiProduct.main_image.url })
+      }
+
+      // Або якщо є поле images (масив)
+      if (strapiProduct?.images && Array.isArray(strapiProduct.images)) {
+        imagesData = strapiProduct.images.map((img: any) => ({ url: img.url }))
+      }
+
       await productModule.updateProducts(productId, {
         title: item.name,
+        description: strapiProduct?.attributes?.description || "",
         subtitle: item.brand,
+        images: imagesData.length > 0 ? imagesData : (existingProduct.images as any),
         category_ids: categoryId ? [categoryId] : [],
         metadata: {
           ...(existingProduct.metadata || {}),
           rrc_price: item.price_rrc,
           brand: item.brand,
           series: item.series,
+          strapi_id: strapiProduct ? strapiProduct.id : null,
           attributes: item.attributes || {}
         }
       })
 
-      // 3. ОТРИМАННЯ ЛІНКІВ
       const linkDataResults = await (remoteQuery as any)({
         entity: "variant",
         fields: ["id", "price_set.id", "inventory_items.inventory_item_id"],
         filters: { id: [variant.id] }
       })
-      
+
       const linkData = linkDataResults[0]
       const priceSetId = linkData?.price_set?.id
       const inventoryItemId = linkData?.inventory_items?.[0]?.inventory_item_id
 
-      // 4. ЦІНИ
-      const finalPrice = (item.price_ecom && Number(item.price_ecom) > 0) 
-        ? Number(item.price_ecom) 
+      const finalPrice = (item.price_ecom && Number(item.price_ecom) > 0)
+        ? Number(item.price_ecom)
         : Number(item.price_rrc)
 
       if (priceSetId) {
@@ -188,28 +221,24 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
         })
       }
 
-      // 5. ІНВЕНТАР (БЕЗ ДУБЛІКАТІВ)
       let invId = inventoryItemId
-      
+
       if (!invId) {
-        // Перевіряємо, чи такий SKU вже є в базі інвентарю
         const [existingInv] = await inventoryModule.listInventoryItems({ sku: [safeSku] })
-        
+
         if (existingInv) {
           invId = existingInv.id
         } else {
           const createdInv = await inventoryModule.createInventoryItems([{ sku: safeSku, title: item.name }])
           invId = createdInv[0].id
         }
-        
-        // Лінкуємо
+
         await remoteLink.create({
           [Modules.PRODUCT]: { variant_id: variant.id },
           [Modules.INVENTORY]: { inventory_item_id: invId }
         })
       }
 
-      // Оновлюємо залишки
       const levelPayload = {
         inventory_item_id: invId,
         location_id: LOCATION_ID,
@@ -236,26 +265,22 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
     }
   }
 
- // Перед самим поверненням відповіді додаємо вивід у консоль
-  console.log("\n=== SYNC REPORT ===");
+  console.log("\n=== SYNC REPORT ===")
   console.table({
-    "Total Items": report.total,
+    "Total": report.total,
     "Success": report.success,
     "Failed": report.failed
-  });
-
+  })
   if (report.details.length > 0) {
-    console.log("Details:");
-    // Виведемо перші 10 SKU для контролю
     console.table(report.details.slice(0, 10).map(d => ({
       SKU: d.sku,
       Status: d.status || "ERROR",
       Price: d.price,
       Stock: d.stock,
-      Error: d.error ? d.error.substring(0, 30) : ""
-    })));
+      Error: d.error ? d.error.substring(0, 50) : ""
+    })))
   }
-  console.log("===================\n");
+  console.log("===================\n")
 
   return res.json({
     success: report.failed === 0,
@@ -267,4 +292,3 @@ const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY)
     results: report.details
   })
 }
-    

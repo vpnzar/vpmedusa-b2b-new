@@ -3,6 +3,10 @@
 import { clx } from "@medusajs/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
+/**
+ * Pagination — Porto-стиль: округла картка-контейнер, стрілки ‹ › по краях,
+ * активна сторінка — заповнений синій квадрат, решта — контурні кнопки.
+ */
 export function Pagination({
   page,
   totalPages,
@@ -16,99 +20,93 @@ export function Pagination({
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  // Helper function to generate an array of numbers within a range
   const arrayRange = (start: number, stop: number) =>
     Array.from({ length: stop - start + 1 }, (_, index) => start + index)
 
-  // Function to handle page changes
-  const handlePageChange = (newPage: number) => {
+  const goToPage = (newPage: number) => {
+    if (newPage < 1 || newPage > totalPages || newPage === page) return
     const params = new URLSearchParams(searchParams)
     params.set("page", newPage.toString())
-    router.push(`${pathname}?${params.toString()}`)
+    router.push(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
-  // Function to render a page button
-  const renderPageButton = (
-    p: number,
-    label: string | number,
-    isCurrent: boolean
-  ) => (
+  const pageBtnClass = (isCurrent: boolean) =>
+    clx(
+      "min-w-[34px] h-[34px] px-1 flex items-center justify-center rounded-md text-[14px] font-semibold transition-colors",
+      isCurrent
+        ? "bg-[#0155b5] text-white"
+        : "text-[#0155b5] hover:bg-[#0155b5]/10"
+    )
+
+  const renderPageButton = (p: number, label: string | number, isCurrent: boolean) => (
     <button
       key={p}
-      className={clx("txt-xlarge-plus text-ui-fg-muted", {
-        "text-ui-fg-base hover:text-ui-fg-subtle": isCurrent,
-      })}
+      className={pageBtnClass(isCurrent)}
       disabled={isCurrent}
-      onClick={() => handlePageChange(p)}
+      onClick={() => goToPage(p)}
     >
       {label}
     </button>
   )
 
-  // Function to render ellipsis
   const renderEllipsis = (key: string) => (
-    <span
-      key={key}
-      className="txt-xlarge-plus text-ui-fg-muted items-center cursor-default"
-    >
-      ...
+    <span key={key} className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 select-none">
+      …
     </span>
   )
 
-  // Function to render page buttons based on the current page and total pages
   const renderPageButtons = () => {
     const buttons = []
 
     if (totalPages <= 7) {
-      // Show all pages
-      buttons.push(
-        ...arrayRange(1, totalPages).map((p) =>
-          renderPageButton(p, p, p === page)
-        )
-      )
+      buttons.push(...arrayRange(1, totalPages).map((p) => renderPageButton(p, p, p === page)))
+    } else if (page <= 4) {
+      buttons.push(...arrayRange(1, 5).map((p) => renderPageButton(p, p, p === page)))
+      buttons.push(renderEllipsis("e1"))
+      buttons.push(renderPageButton(totalPages, totalPages, totalPages === page))
+    } else if (page >= totalPages - 3) {
+      buttons.push(renderPageButton(1, 1, 1 === page))
+      buttons.push(renderEllipsis("e2"))
+      buttons.push(...arrayRange(totalPages - 4, totalPages).map((p) => renderPageButton(p, p, p === page)))
     } else {
-      // Handle different cases for displaying pages and ellipses
-      if (page <= 4) {
-        // Show 1, 2, 3, 4, 5, ..., lastpage
-        buttons.push(
-          ...arrayRange(1, 5).map((p) => renderPageButton(p, p, p === page))
-        )
-        buttons.push(renderEllipsis("ellipsis1"))
-        buttons.push(
-          renderPageButton(totalPages, totalPages, totalPages === page)
-        )
-      } else if (page >= totalPages - 3) {
-        // Show 1, ..., lastpage - 4, lastpage - 3, lastpage - 2, lastpage - 1, lastpage
-        buttons.push(renderPageButton(1, 1, 1 === page))
-        buttons.push(renderEllipsis("ellipsis2"))
-        buttons.push(
-          ...arrayRange(totalPages - 4, totalPages).map((p) =>
-            renderPageButton(p, p, p === page)
-          )
-        )
-      } else {
-        // Show 1, ..., page - 1, page, page + 1, ..., lastpage
-        buttons.push(renderPageButton(1, 1, 1 === page))
-        buttons.push(renderEllipsis("ellipsis3"))
-        buttons.push(
-          ...arrayRange(page - 1, page + 1).map((p) =>
-            renderPageButton(p, p, p === page)
-          )
-        )
-        buttons.push(renderEllipsis("ellipsis4"))
-        buttons.push(
-          renderPageButton(totalPages, totalPages, totalPages === page)
-        )
-      }
+      buttons.push(renderPageButton(1, 1, 1 === page))
+      buttons.push(renderEllipsis("e3"))
+      buttons.push(...arrayRange(page - 1, page + 1).map((p) => renderPageButton(p, p, p === page)))
+      buttons.push(renderEllipsis("e4"))
+      buttons.push(renderPageButton(totalPages, totalPages, totalPages === page))
     }
 
     return buttons
   }
 
-  // Render the component
+  if (totalPages <= 1) return null
+
   return (
     <div className="flex justify-center w-full mt-12">
-      <div className="flex gap-3 items-end" data-testid={dataTestid}>{renderPageButtons()}</div>
+      <div
+        className="inline-flex items-center gap-1 bg-white border border-ui-border-base rounded-lg shadow-sm p-1.5"
+        data-testid={dataTestid}
+      >
+        <button
+          aria-label="Попередня сторінка"
+          onClick={() => goToPage(page - 1)}
+          disabled={page === 1}
+          className="w-[34px] h-[34px] flex items-center justify-center rounded-md text-[#0155b5] hover:bg-[#0155b5]/10 disabled:text-gray-300 disabled:hover:bg-transparent transition-colors"
+        >
+          <svg width="7" height="12" viewBox="0 0 7 12" fill="none"><path d="M6 1L1 6L6 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+
+        {renderPageButtons()}
+
+        <button
+          aria-label="Наступна сторінка"
+          onClick={() => goToPage(page + 1)}
+          disabled={page === totalPages}
+          className="w-[34px] h-[34px] flex items-center justify-center rounded-md text-[#0155b5] hover:bg-[#0155b5]/10 disabled:text-gray-300 disabled:hover:bg-transparent transition-colors"
+        >
+          <svg width="7" height="12" viewBox="0 0 7 12" fill="none"><path d="M1 1L6 6L1 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </div>
     </div>
   )
 }

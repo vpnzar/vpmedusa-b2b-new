@@ -1,0 +1,43 @@
+{
+  "settings": {
+    "bulkable": true,
+    "filterable": true,
+    "searchable": true,
+    "pageSize": 100,
+    "mainField": "name",
+    "defaultSortBy": "sku",
+    "defaultSortOrder": "ASC"
+  },
+  "metadatas": {
+    "id":          { "edit": {}, "list": { "label": "ID",        "searchable": false, "sortable": true } },
+    "sku":         { "edit": { "label": "SKU",         "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "SKU",        "searchable": true,  "sortable": true } },
+    "name":        { "edit": { "label": "Назва",       "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Назва",      "searchable": true,  "sortable": true } },
+    "price":       { "edit": { "label": "Ціна",        "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Ціна",       "searchable": false, "sortable": true } },
+    "stock":       { "edit": { "label": "Склад",       "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Склад",      "searchable": false, "sortable": true } },
+    "status":      { "edit": { "label": "Статус",      "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Статус",     "searchable": true,  "sortable": true } },
+    "brand":       { "edit": { "label": "Бренд",       "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Бренд",      "searchable": true,  "sortable": false } },
+    "series":      { "edit": { "label": "Серія",       "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Серія",      "searchable": true,  "sortable": false } },
+    "price_rrc":   { "edit": { "label": "Ціна RRC",    "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Ціна RRC",   "searchable": false, "sortable": false } },
+    "description": { "edit": { "label": "Опис",        "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Опис",       "searchable": false, "sortable": false } },
+    "short_description": { "edit": { "label": "Коротко", "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Коротко", "searchable": false, "sortable": false } },
+    "metadata":    { "edit": { "label": "Метадані",    "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Метадані",   "searchable": false, "sortable": false } },
+    "main_image":  { "edit": { "label": "Фото",        "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Фото",       "searchable": false, "sortable": false } },
+    "categories":  { "edit": { "label": "Категорії",   "description": "", "placeholder": "", "visible": true, "editable": true }, "list": { "label": "Категорії",  "searchable": false, "sortable": false } },
+    "createdAt":   { "edit": {}, "list": { "label": "Створено", "searchable": false, "sortable": true } },
+    "updatedAt":   { "edit": {}, "list": { "label": "Оновлено", "searchable": false, "sortable": true } }
+  },
+  "layouts": {
+    "list": ["sku", "name", "price", "stock", "status"],
+    "edit": [
+      [{ "name": "sku",               "size": 6 }, { "name": "status",            "size": 6 }],
+      [{ "name": "price",             "size": 4 }, { "name": "price_rrc",         "size": 4 }, { "name": "stock", "size": 4 }],
+      [{ "name": "series",            "size": 6 }, { "name": "brand",             "size": 6 }],
+      [{ "name": "name",              "size": 12 }],
+      [{ "name": "short_description", "size": 12 }],
+      [{ "name": "description",       "size": 12 }],
+      [{ "name": "metadata",          "size": 12 }],
+      [{ "name": "main_image",        "size": 6 }, { "name": "categories",        "size": 6 }]
+    ],
+    "relations": []
+  }
+}

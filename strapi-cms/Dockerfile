@@ -1,21 +1,23 @@
-FROM node:20-alpine
+FROM node:20
 
-# Системні залежності для Strapi
-RUN apk add --no-cache build-base gcc autoconf automake zlib-dev libpng-dev vips-dev
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    python3 \
+    libvips42 \
+    libvips-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv/app
 
-# Копіюємо лише файли залежностей (це пришвидшує білд)
 COPY package*.json ./
 
-# Встановлюємо залежності
-RUN npm install --legacy-peer-deps
+# Встанови залежності
+RUN npm install --legacy-peer-deps && \
+    npm install sharp --save
 
-# Копіюємо все інше
 COPY . .
 
-# Виставляємо порт
 EXPOSE 1337
 
-# Запускаємо в режимі розробки (він сам збере адмінку при старті)
 CMD ["npm", "run", "develop"]

@@ -34,3 +34,5 @@ strapi-cms/public/uploads/*
 # Windows / редактори
 Thumbs.db
 desktop.ini
+data/backup/*.tar.gz
+*.tar.gz
