@@ -36,3 +36,5 @@ Thumbs.db
 desktop.ini
 data/backup/*.tar.gz
 *.tar.gz
+
+backend/static/
